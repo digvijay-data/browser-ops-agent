@@ -198,7 +198,7 @@ class Agent:
         self.note("sign_in", "Signed in", picture=True)
 
     def go_to(self, page: str, wanted: list[str], is_form: bool) -> dict:
-        """Open a section by its link text. If no link reads right, open the candidates and recognise the page by its contents."""
+        """Open a section by its link text. If no link reads right, recognise the page by its contents, then ask."""
         def arrived(s):
             return bool(s["text"]) and (not is_form or any(f["visible"] for f in s["fields"]))
 
@@ -214,43 +214,66 @@ class Agent:
             if ranked and ranked[0][0] >= ACCEPT and (len(ranked) == 1 or ranked[0][0] - ranked[1][0] >= MARGIN):
                 self.b.click(ranked[0][1]["ref"])
                 self.b.page.wait_for_url(ranked[0][1]["href"])
-                self.note("navigate", f"Opened '{ranked[0][1]['text']}'")
-                return self.look(arrived)
+                here = self.look(arrived)
+                if self.mode != "full" or self.evidence(page, here, wanted, is_form) != "against":
+                    self.note("navigate", f"Opened '{ranked[0][1]['text']}'")
+                    return here
+                break
             menu = next((b for b in snap["buttons"] if b["visible"] and b["expandable"]), None)
             if attempt == 0 and menu and len(links) < 2:
                 self.b.click(menu["ref"])
                 snap = self.look(lambda s: sum(b["visible"] and b["tag"] == "link" for b in s["buttons"]) > len(links), 2)
                 continue
             break
-        best, runner_up, choice = 0.0, 0.0, None
-        for _, link in ranked[:8]:
+        target, candidates = page.replace("_", " "), [b for _, b in ranked[:8]]
+        looks = {}
+        for link in candidates:
             self.b.open(link["href"])
-            here = self.look()
-            score = self.recognise(here, wanted, is_form)
-            if score > best:
-                best, runner_up, choice = score, best, link
-            else:
-                runner_up = max(runner_up, score)
-        if not choice or best < 0.5 or best - runner_up < 0.15:
-            raise Stop("stopped", f"Could not find the page for {page.replace('_', ' ')}")
+            looks[link["href"]] = self.evidence(page, self.look(), wanted, is_form)
+        certain = [b for b in candidates if looks[b["href"]] == "for"]
+        if len(certain) == 1:
+            choice, how = certain[0], "contents"
+            text = f"No link reads like '{target}'. Recognised it by its contents: '{choice['text']}'"
+        else:
+            options = [{"ref": b["ref"], "label": b["text"]} for b in candidates if looks[b["href"]] != "against"]
+            answer = self.ask({"kind": "pick", "title": f"Which section is '{target}'?", "concept": f"page:{page}", "options": options}) if options else None
+            choice = next((b for b in candidates if answer and b["ref"] == answer.get("ref")), None)
+            if not choice:
+                raise Stop("stopped", f"Could not find the page for {target}")
+            how, text = "human", f"Learned that '{choice['text']}' is the page for '{target}'"
         self.memory.learn(self.portal, f"page:{page}", choice["text"])
-        self.healed[f"page:{page}"] = "contents"
+        self.healed[f"page:{page}"] = how
         self.b.open(choice["href"])
-        self.note("navigate", f"No link reads like '{page.replace('_', ' ')}'. Recognised it by its contents: '{choice['text']}'")
+        self.note("navigate", text)
         return self.look(arrived)
 
-    def recognise(self, snap: dict, wanted: list[str], is_form: bool) -> float:
+    def evidence(self, page: str, snap: dict, wanted: list[str], is_form: bool) -> str:
+        """Do the contents speak 'for' or 'against' this being the page, or are they 'unclear'?"""
         if is_form != any(f["visible"] for f in snap["fields"]):
-            return 0.0
-        learned = self.memory.learned(self.portal)
+            return "against"
         if is_form:
-            found = match_fields({k: self.values.get(k, "") for k in wanted}, snap["fields"], learned=learned)
-        else:
-            text = {cell for rec in snap["records"] for _, cell in rec}
-            if not text:
-                return 0.0
-            found = match_columns(wanted, snap["records"], learned)
-        return sum(m.ok for m in found.values()) / len(wanted)
+            choices = [k for k in wanted if kind_of(k) == "select"]
+            lists = [{o.casefold() for o in f["options"]} for f in snap["fields"] if f["options"]]
+            if not choices:
+                return "unclear"
+            return "for" if all(any(self.values[k].casefold() in x for x in lists) for k in choices) else "against"
+        if not snap["records"]:
+            return "unclear"
+        cells = [[c for _, c in r] for r in snap["records"]]
+        for step in self.book["steps"]:
+            (name, args), = step.items()
+            if args.get("page") != page:
+                continue
+            if name == "submit":
+                return "for" if all(any(re.fullmatch(args["reference"], c) for c in r) for r in cells) else "against"
+            if name == "collect" and args.get("patterns"):
+                shapes = args["patterns"].values()
+                return "for" if all(any(re.fullmatch(p, c) for c in r) for r in cells for p in shapes) else "against"
+            if name == "confirm_record":
+                known = any(self.holds(r, args["where"]) for r in snap["records"])
+                width = len(snap["records"][0]) <= len(wanted) + 2 and not any(parse_date(c) for c in cells[0])
+                return "for" if known and width else "unclear" if width else "against"
+        return "unclear"
 
     def internal(self, href: str) -> bool:
         here, there = urlsplit(self.b.base_url), urlsplit(href)
@@ -326,16 +349,14 @@ class Agent:
                 raise Stop("failed", "column not found")
         else:
             names = match_columns(columns, records, self.memory.learned(self.portal), patterns)
+        open_ = [c for c, m in names.items() if not m.ok]
+        if open_:
+            taken = {m.ref for m in names.values() if m.ok}
+            headers = [{"ref": h, "label": h} for h in dict.fromkeys(k for r in records for k, _ in r) if h not in taken]
+            chosen = self.ask_matches("Which columns are these?", {c: (self.values.get(c, ""), headers) for c in open_}, names)
+            for concept, ref in chosen.items():
+                names[concept] = Match(concept, ref, ref, 1, 1, "human")
         for concept, match in names.items():
-            if not match.ok:
-                taken = {m.ref for m in names.values() if m.ok}
-                options = [{"ref": h, "label": h} for h in dict.fromkeys(k for r in records for k, _ in r) if h not in taken]
-                answer = self.ask({"kind": "pick", "title": f"Which column is '{concept.replace('_', ' ')}'?", "concept": concept, "options": options})
-                if not answer or answer.get("ref") not in {o["ref"] for o in options}:
-                    raise Stop("stopped", f"No column could be matched to {concept}")
-                match.ref = match.label = answer["ref"]
-                match.how = "human"
-                self.memory.learn(self.portal, concept, answer["ref"])
             self.memory.record(self.portal, page, concept, "", match.label)
         self.track(names)
         rows, formats = [dict(r) for r in records], {}
@@ -433,31 +454,49 @@ class Agent:
         return rest[0] if waiting and not submit and len(rest) == 1 else None
 
     def resolve_open(self, page, wanted, known, fresh, fields, last_step) -> None:
-        for concept, match in fresh.items():
-            if match.ok:
-                continue
-            taken = {m.ref for m in known.values()}
+        """Whatever the matcher left open goes to the language model if there is one, then to a person as one question."""
+        questions: dict[str, tuple[str, list[dict]]] = {}
+        taken = {m.ref for m in known.values()}
+        for concept in (c for c, m in fresh.items() if not m.ok):
             options = [{"ref": f["ref"], "label": " / ".join(f["labels"]) or f["name"] or "(no label)"} for f in fields
                        if f["ref"] not in taken and f["type"] in COMPATIBLE.get(kind_of(concept), {"text"})]
             if not options and not last_step:
                 continue
-            title = f"Which field is '{concept.replace('_', ' ')}'?"
             if self.resolver and options and self.mode == "full":
                 ref = self.resolver.pick(concept, wanted[concept], options, [m.label for m in known.values()])
                 if ref in {o["ref"] for o in options}:
                     known[concept] = Match(concept, ref, next(o["label"] for o in options if o["ref"] == ref), 0, 0, "llm")
+                    taken.add(ref)
                     self.note("resolve", f"Language model matched '{concept.replace('_', ' ')}' to '{known[concept].label}'")
                     continue
-            scores = {c["ref"]: c["score"] for c in match.candidates}
-            options.sort(key=lambda o: -scores.get(o["ref"], 0))
-            answer = self.ask({"kind": "pick", "title": title, "concept": concept, "value": wanted[concept], "options": options,
-                               "marks": [(o["ref"], BLUE, o["label"][:30]) for o in options]})
-            if not answer or answer.get("ref") not in {o["ref"] for o in options}:
-                raise Stop("stopped", f"Not sure which field is {concept.replace('_', ' ')}. Nothing was submitted.")
-            label = next(o["label"] for o in options if o["ref"] == answer["ref"])
-            known[concept] = Match(concept, answer["ref"], label, 1, 1, "human")
+            questions[concept] = (wanted[concept], options)
+        if questions:
+            questions = {c: (v, [o for o in opts if o["ref"] not in taken]) for c, (v, opts) in questions.items()}
+            for concept, ref in self.ask_matches("Which fields are these?", questions, fresh).items():
+                label = next(o["label"] for o in questions[concept][1] if o["ref"] == ref)
+                known[concept] = Match(concept, ref, label, 1, 1, "human")
+
+    def ask_matches(self, title: str, questions: dict[str, tuple[str, list[dict]]], matches: dict[str, Match]) -> dict[str, str]:
+        """One question for everything that is open. The answers are remembered, so the next run does not ask."""
+        items, marks = [], {}
+        for concept, (value, options) in questions.items():
+            scores = {c["ref"]: c["score"] for c in matches[concept].candidates}
+            ranked = sorted(options, key=lambda o: -scores.get(o["ref"], 0))
+            items.append({"concept": concept, "value": value, "options": ranked})
+            marks |= {o["ref"]: (o["ref"], BLUE, o["label"][:30]) for o in options}
+        answer = self.ask({"kind": "match", "title": title, "items": items, "marks": list(marks.values())}) or {}
+        chosen = answer.get("matches") or {}
+        for concept, (_, options) in questions.items():
+            if chosen.get(concept) not in {o["ref"] for o in options}:
+                raise Stop("stopped", f"Not sure which one is '{concept.replace('_', ' ')}'. Nothing was submitted.")
+        chosen = {c: chosen[c] for c in questions}
+        if len(set(chosen.values())) < len(chosen):
+            raise Stop("stopped", "The same field was chosen twice. Nothing was submitted.")
+        for concept, ref in chosen.items():
+            label = next(o["label"] for o in questions[concept][1] if o["ref"] == ref)
             self.memory.learn(self.portal, concept, label)
-            self.note("learn", f"Learned that '{label}' means '{concept.replace('_', ' ')}' on this portal")
+        self.note("learn", "Learned from an operator: " + ", ".join(c.replace("_", " ") for c in chosen))
+        return chosen
 
     def new_mandatory_fields(self, snap: dict, known: dict[str, Match]) -> None:
         """A required field that the task says nothing about is a question for a person, not something to invent."""
@@ -465,14 +504,19 @@ class Agent:
         for f in snap["fields"]:
             if f["visible"] and f["form"] and f["required"] and not f["value"] and f["ref"] not in used:
                 label = " / ".join(f["labels"]) or f["name"]
-                answer = self.human_values.get(label)
-                if answer is None:
+                standing = self.memory.learned(self.portal).get(f"value:{label}", [])
+                answer = self.human_values.get(label) or (standing[-1] if standing else None)
+                if answer:
+                    self.human_values[label] = answer
+                else:
                     reply = self.ask({"kind": "value", "title": f"The portal now requires '{label}'. What should it be?", "field": label,
                                       "options": f["options"], "marks": [(f["ref"], BLUE, "new field")]})
                     answer = (reply or {}).get("value")
                     if not answer or (f["options"] and answer.casefold() not in {o.casefold() for o in f["options"]}):
                         raise Stop("stopped", f"New mandatory field '{label}' needs a value. Nothing was submitted.")
                     self.human_values[label] = answer
+                    if reply.get("remember"):
+                        self.memory.learn(self.portal, f"value:{label}", answer)
                 self.b.set_value(f, answer)
 
     def read_back(self, known: dict[str, Match], snap: dict) -> None:
@@ -503,7 +547,8 @@ class Agent:
                     raise Stop("failed", "no confirmation after submit")
                 self.b.open(self.b.base_url)
                 self.sign_in()
-            found = self.find_record(page, where, reference)
+            here = [r for r in snap["records"] if self.holds(r, where)] if clean else []
+            found = self.reference_in(here[0], reference) if len(here) == 1 else self.find_record(page, where, reference)
             if found:
                 self.reference = found
                 self.memory.mark(self.key, self.book["id"], "done", found)
@@ -522,7 +567,11 @@ class Agent:
         hits = [r for r in records if self.holds(r, where)]
         if len(hits) != 1:
             return ""
-        return next((c for _, c in hits[0] if re.fullmatch(reference, c)), "saved")
+        return self.reference_in(hits[0], reference)
+
+    @staticmethod
+    def reference_in(record: list, reference: str) -> str:
+        return next((c for _, c in record if re.fullmatch(reference, c)), "saved")
 
     def submit_once(self) -> bool:
         """Approve the exact contents, allow exactly one matching request, press the button."""

@@ -84,7 +84,8 @@ def names_for(concept: str, learned: dict[str, list[str]] | None = None) -> tupl
     return tuple([*base, *(learned or {}).get(concept, [])])
 
 
-def score_field(concept: str, value: str, el: dict, learned: dict | None = None) -> float:
+def score_field(concept: str, value: str, el: dict, learned: dict | None = None, only_choice: bool = False) -> float:
+    """only_choice: this is the single list on the form that offers the wanted value, which says more than its label."""
     kind = kind_of(concept)
     if el["type"] not in COMPATIBLE.get(kind, {"text"}):
         return 0.0
@@ -96,7 +97,7 @@ def score_field(concept: str, value: str, el: dict, learned: dict | None = None)
         text *= 0.6
     if kind == "select" and value:
         options = {o.casefold() for o in el["options"]}
-        text = min(1.0, text + 0.4) if value.casefold() in options else 0.0
+        text = min(1.0, max(text, 0.4 if only_choice else 0.0) + 0.4) if value.casefold() in options else 0.0
     return round(text, 4)
 
 
@@ -120,7 +121,8 @@ def match_fields(wanted: dict[str, str], elements: list[dict], recorded: dict | 
     concepts = list(wanted)
     if not elements:
         return {c: Match(c) for c in concepts}
-    scores = np.array([[score_field(c, wanted[c], e, learned) for e in elements] for c in concepts])
+    offers = {c: sum(wanted[c].casefold() in {o.casefold() for o in e["options"]} for e in elements) for c in concepts}
+    scores = np.array([[score_field(c, wanted[c], e, learned, offers[c] == 1) for e in elements] for c in concepts])
     rows, cols = linear_sum_assignment(-scores)
     picked = dict(zip(rows.tolist(), cols.tolist(), strict=True))
     for i, concept in enumerate(concepts):

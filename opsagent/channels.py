@@ -39,6 +39,17 @@ class Terminal:
                 print(f"  also on the form: {row['name']} = {row['value']}")
             print(f"  Why you are asked: {request['reason']}")
             return {"approved": input("Submit this? [y/N] ").strip().lower() == "y", "by": "terminal"}
+        if kind == "match":
+            picks = {}
+            for item in request["items"]:
+                print(f"\n  {item['concept'].replace('_', ' ')} (value: {item['value']})")
+                for i, o in enumerate(item["options"], 1):
+                    print(f"    {i}. {o['label']}")
+                reply = input("  Number, or empty to stop: ").strip()
+                if not reply.isdigit() or not 0 < int(reply) <= len(item["options"]):
+                    return None
+                picks[item["concept"]] = item["options"][int(reply) - 1]["ref"]
+            return {"matches": picks}
         choices = request.get("options", [])
         for i, c in enumerate(choices, 1):
             print(f"  {i}. {c['label'] if isinstance(c, dict) else c}")
