@@ -1,0 +1,23 @@
+id: enter_vendor_bill
+title: Enter a vendor bill
+summary: Keys a vendor bill into the accounts portal and submits it after approval.
+portal: vendorbooks
+inputs:
+  vendor: Chandra Dairy Supplies
+  bill_no: CDS/27/0148
+  bill_date: "2027-02-08"
+  due_date: "2027-03-10"
+  po_no: PO-88213
+  taxable_amount: "48500.00"
+  gst_amount: "2425.00"
+  total_amount: "50925.00"
+  cost_centre: Lucknow Plant
+key: [vendor, bill_no]
+amount: total_amount
+checks:
+  - {sum: [taxable_amount, gst_amount], equals: total_amount}
+  - {not_before: bill_date, date: due_date}
+steps:
+  - ensure_absent: {page: bills, where: [vendor, bill_no]}
+  - fill: {page: new_bill}
+  - submit: {page: bills, where: [vendor, bill_no, total_amount], reference: 'BILL-\d+'}

@@ -1,0 +1,21 @@
+id: onboard_employee
+title: Onboard an employee
+summary: Creates the HR record for a new joiner.
+portal: peoplehub
+inputs:
+  full_name: Kavya Raman
+  personal_email: kavya.raman@mail.example
+  mobile: "9000012345"
+  date_of_birth: "1999-08-04"
+  joining_date: "2027-02-01"
+  department: Quality
+  designation: Food Safety Executive
+  employment_type: Full-time
+  monthly_salary: "42000.00"
+key: [personal_email]
+checks:
+  - {not_before: date_of_birth, date: joining_date}
+steps:
+  - ensure_absent: {page: employees, where: [personal_email]}
+  - fill: {page: new_employee}
+  - submit: {page: employees, where: [full_name, personal_email], reference: 'EMP-\d+'}

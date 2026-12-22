@@ -1,0 +1,20 @@
+id: pay_vendor
+title: Pay a vendor
+summary: Checks the bank account on file against the vendor master, then sends a payment after approval.
+portal: paydesk
+inputs:
+  payee: Deccan Spices Co
+  invoice_ref: DSC/27/0091
+  amount: "36750.00"
+  payment_date: "2027-02-12"
+  payment_method: NEFT
+  account_no: "00445566778"
+  ifsc: DEMO0000404
+not_on_form: [account_no, ifsc]
+key: [payee, invoice_ref]
+amount: amount
+steps:
+  - confirm_record: {page: payees, where: [payee], expect: [account_no, ifsc]}
+  - ensure_absent: {page: payments, where: [payee, invoice_ref]}
+  - fill: {page: new_payment}
+  - submit: {page: payments, where: [payee, invoice_ref, amount], reference: 'PAY-\d+'}

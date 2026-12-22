@@ -1,0 +1,12 @@
+# Who decides what. First matching rule wins. Anything not matched needs a person.
+rules:
+  - name: Payments above the hard limit are never sent by the agent
+    workflow: pay_vendor
+    amount_above: 1000000
+    decision: deny
+  - name: Small courier claims go through without a person
+    workflow: file_delivery_claim
+    amount_up_to: 500
+    only_if_untouched: true     # no field was matched by a person or by the language model
+    decision: allow
+default: ask

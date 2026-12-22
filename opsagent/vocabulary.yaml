@@ -1,0 +1,63 @@
+# What each business field is called in different systems. The agent matches page text against these.
+# kind guides typing and scoring. Operators extend this at runtime: answers they give are remembered per portal.
+fields:
+  username: {kind: text, names: [username, user id, login id, user name, login name, email or username]}
+  password: {kind: password, names: [password, passcode, pin]}
+  vendor: {kind: select, names: [vendor, supplier, vendor name, supplier name, party name, party]}
+  bill_ref: {kind: text, names: [entry id, voucher id, record id, voucher number]}
+  bill_no: {kind: text, names: [bill number, invoice number, supplier invoice number, vendor invoice number, supplier bill number, invoice reference]}
+  bill_date: {kind: date, names: [bill date, invoice date, date of invoice, bill dated, invoice dated]}
+  due_date: {kind: date, names: [due date, payment due, payment due date, pay by, due on, due by]}
+  po_no: {kind: text, names: [purchase order number, purchase order, purchase order reference]}
+  taxable_amount: {kind: money, names: [taxable amount, taxable value, amount before tax, net amount, amount excluding tax, subtotal]}
+  gst_amount: {kind: money, names: [gst amount, gst, tax amount, total gst, total tax]}
+  total_amount: {kind: money, names: [total amount, invoice total, grand total, bill total, amount payable, total payable, amount including tax]}
+  cost_centre: {kind: select, names: [cost center, business unit, charge to, department code]}
+  status: {kind: text, names: [status, state, current status]}
+  tracking_no: {kind: text, names: [tracking number, tracking id, consignment number, shipment number]}
+  order_no: {kind: text, names: [order number, order id, order reference]}
+  city: {kind: text, names: [destination, city, delivery city, ship to, destination city]}
+  promised_date: {kind: date, names: [promised date, expected by, promised delivery, expected delivery date, delivery due]}
+  order_value: {kind: money, names: [order value, order amount, value of goods, order total, shipment value]}
+  claim_ref: {kind: text, names: [claim id, claim number, claim reference, case id]}
+  claim_type: {kind: select, names: [claim type, reason for claim, issue type, claim reason]}
+  claim_amount: {kind: money, names: [claim amount, amount claimed, claim value, compensation amount]}
+  contact_email: {kind: email, names: [contact email, email for updates, email address, email, notification email]}
+  description: {kind: textarea, names: [description, details, what happened, remarks, comments, notes]}
+  employee_ref: {kind: text, names: [employee id, employee code, staff id]}
+  full_name: {kind: text, names: [full name, employee name, name, legal name]}
+  personal_email: {kind: email, names: [personal email, email personal, private email, email id, email address]}
+  mobile: {kind: tel, names: [mobile number, mobile, phone, phone number, contact number]}
+  date_of_birth: {kind: date, names: [date of birth, birth date, born on]}
+  joining_date: {kind: date, names: [joining date, date of joining, start date, first working day]}
+  department: {kind: select, names: [department, team, function]}
+  designation: {kind: text, names: [designation, job title, role, position]}
+  employment_type: {kind: select, names: [employment type, type of employment, contract type, worker type]}
+  monthly_salary: {kind: money, names: [monthly salary, monthly pay, salary, gross salary, salary month]}
+  payee: {kind: select, names: [payee, beneficiary, pay to, payee name, beneficiary name]}
+  account_no: {kind: text, names: [account number, bank account, bank account number, beneficiary account]}
+  ifsc: {kind: text, names: [ifsc, ifsc code, bank code]}
+  payment_ref: {kind: text, names: [payment id, transfer id, payment number, transaction id]}
+  invoice_ref: {kind: text, names: [invoice reference, against invoice, invoice number, bill reference, bill number]}
+  amount: {kind: money, names: [amount, payment amount, amount to pay, transfer amount]}
+  payment_date: {kind: date, names: [payment date, pay on, transfer date, date of payment]}
+  payment_method: {kind: select, names: [payment method, transfer mode, mode of payment, payment mode, pay via]}
+
+pages:
+  bills: [bills, all bills, invoices, bill register, vendor bills]
+  new_bill: [new bill, add invoice, record a bill, enter bill, add bill, new invoice, create bill]
+  shipments: [shipments, all shipments, parcels, track orders]
+  claims: [claims, my claims, claim history, claims raised]
+  new_claim: [new claim, raise a claim, file claim, report an issue]
+  employees: [employees, staff, people, employee directory]
+  new_employee: [add employee, new employee, onboard someone, new hire, add staff]
+  payees: [payees, beneficiaries, saved payees, payee list]
+  payments: [payments, payment history, all payments, transfers]
+  new_payment: [new payment, make a payment, pay a vendor, new transfer]
+
+buttons:
+  next_page: [next, next page, "›", "»", older, more, load more]
+  advance: [next, continue, next step, proceed]
+  confirm: [yes submit, confirm, ok, "yes", submit]
+  dismiss: [close, got it, not now, dismiss, no thanks, skip, accept, "×", x]
+  back_out: [clear, reset, cancel, go back, back, delete, discard, "no"]

@@ -1,0 +1,16 @@
+id: file_delivery_claim
+title: File a courier claim
+summary: Files a compensation claim for a delayed or damaged parcel.
+portal: shipdesk
+inputs:
+  tracking_no: SD512904377
+  claim_type: Delayed delivery
+  claim_amount: "1450.00"
+  contact_email: ops@acme-foods.example
+  description: Promised on 12 Jan 2027, still in transit. Customer cancelled the order.
+key: [tracking_no]
+amount: claim_amount
+steps:
+  - ensure_absent: {page: claims, where: [tracking_no]}
+  - fill: {page: new_claim}
+  - submit: {page: claims, where: [tracking_no, claim_amount], reference: 'CLM-\d+'}

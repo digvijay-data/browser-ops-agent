@@ -1,0 +1,12 @@
+id: collect_delayed_shipments
+title: Collect delayed shipments
+summary: Reads every page of the shipment list and returns the delayed parcels as clean rows. Never writes.
+portal: shipdesk
+inputs:
+  status: Delayed
+steps:
+  - collect:
+      page: shipments
+      columns: [tracking_no, order_no, city, promised_date, status, order_value]
+      patterns: {tracking_no: 'SD\d{9}', order_no: 'ORD-\d+'}
+      where: [status]
