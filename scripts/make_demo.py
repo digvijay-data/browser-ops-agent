@@ -18,7 +18,6 @@ from playwright.sync_api import sync_playwright
 
 from opsagent.browser import launch
 from opsagent.console_api import console_app
-from opsagent.portals.spec import PORTALS
 from opsagent.server import LocalServer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,10 +122,12 @@ def main() -> None:
             drive(client, small, workflow, layout, frames=frames)
         browser.close()
     images = [Image.open(BytesIO(raw)).convert("RGB").resize((1000, 625), Image.LANCZOS) for raw, _ in frames]
-    palette = images[len(images) // 2].quantize(160)
+    sheet = Image.new("RGB", (1000, 625 * 6))  # one palette from six frames, so no colour is lost
+    for i in range(6):
+        sheet.paste(images[(len(images) - 1) * i // 5], (0, 625 * i))
+    palette = sheet.quantize(255, method=Image.Quantize.FASTOCTREE)
     images = [i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images]
     images[0].save(SHOTS / "demo.gif", save_all=True, append_images=images[1:], duration=[ms for _, ms in frames], loop=0)
-    assert len(PORTALS) == 4
 
 
 if __name__ == "__main__":

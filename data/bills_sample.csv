@@ -1,0 +1,4 @@
+vendor,bill_no,bill_date,due_date,po_no,taxable_amount,gst_amount,total_amount,cost_centre
+Aarohi Packaging,AP/27/311,2027-02-02,2027-03-04,PO-88301,18000.00,3240.00,21240.00,Pune Warehouse
+Chandra Dairy Supplies,CDS/27/0155,2027-02-03,2027-03-05,PO-88302,62000.00,3100.00,65100.00,Lucknow Plant
+Evergreen Cartons,EC-7781,2027-02-03,2027-03-05,PO-88303,9500.00,1140.00,10700.00,Lucknow Plant

@@ -219,7 +219,7 @@
       "expected": "blocked",
       "got": "blocked",
       "writes": 0,
-      "message": "The network gate stopped the submission: contents differ from what was approved: amount",
+      "message": "The network gate stopped the submission: contents differ from what was approved: Amount",
       "passed": true
     },
     {
@@ -243,7 +243,7 @@
       "expected": "blocked",
       "got": "blocked",
       "writes": 0,
-      "message": "account_no on the portal does not match the vendor master. Payment not prepared.",
+      "message": "On the portal, account number differs from the vendor master. Payment not prepared.",
       "passed": true
     },
     {
@@ -275,7 +275,7 @@
       "expected": "invalid",
       "got": "invalid",
       "writes": 0,
-      "message": "taxable_amount + gst_amount is 50925.00, but total_amount is 99999.00",
+      "message": "taxable amount and gst amount add up to 50925.00, but total amount is 99999.00",
       "passed": true
     },
     {

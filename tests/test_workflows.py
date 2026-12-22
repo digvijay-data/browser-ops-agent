@@ -6,7 +6,7 @@ from opsagent.engine import load_playbook, playbooks
 from opsagent.evaluate import judge, operator, run_safety, safety_cases
 from opsagent.memory import Memory
 from opsagent.portals.app import create_instance
-from opsagent.portals.layouts import make_layout, named_layouts
+from opsagent.portals.layouts import Layout, make_layout, named_layouts
 from opsagent.portals.spec import PORTALS
 
 WORKFLOWS = [b["id"] for b in playbooks()]
@@ -60,3 +60,14 @@ def test_an_incomplete_list_is_not_reported_as_complete(go, monkeypatch):
     monkeypatch.setattr(Agent, "next_page", lambda self, snap: None)
     result, _, _ = go("collect_delayed_shipments")
     assert result.status == "stopped" and not result.rows
+
+
+def test_swapped_ids_fool_a_recorded_script_but_not_the_agent(go):
+    """Ids survive a redesign but move to other fields. The script submits wrong dates and reports success."""
+    memory = Memory()
+    assert go("enter_vendor_bill", memory=memory)[0].status == "done"  # recording on the original layout
+    swapped = Layout(ids={"new_bill.bill_date": "due_date", "new_bill.due_date": "bill_date"})
+    result, inst, _ = go("enter_vendor_bill", swapped, {"bill_no": "X/2"}, memory=memory, mode="selectors")
+    assert result.status == "done" and inst.created[0]["bill_date"] == "2027-03-10"  # wrong, and nobody was told
+    result, inst, _ = go("enter_vendor_bill", swapped, {"bill_no": "X/3"}, memory=memory)
+    assert result.status == "done" and inst.created[0]["bill_date"] == "2027-02-08"

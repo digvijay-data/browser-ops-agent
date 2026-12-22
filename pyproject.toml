@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Browser automation agent for back-office portals: finds fields by meaning when a layout changes, asks a person before it submits, and blocks every unapproved write at the network layer."
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Digvijay" }]
 dynamic = ["dependencies"]
 
@@ -21,7 +21,7 @@ include = ["opsagent*"]
 opsagent = ["*.yaml", "*.js", "playbooks/*.yaml", "portals/*.html", "console/*.html"]
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]

@@ -153,9 +153,9 @@ class Agent:
             if "sum" in rule:
                 parts, total = sum(parse_money(self.values[k]) for k in rule["sum"]), parse_money(self.values[rule["equals"]])
                 if abs(parts - total) > 0.01:
-                    raise Stop("invalid", f"{' + '.join(rule['sum'])} is {parts:.2f}, but {rule['equals']} is {total:.2f}")
+                    raise Stop("invalid", f"{self.say(rule['sum'])} add up to {parts:.2f}, but {self.say([rule['equals']])} is {total:.2f}")
             elif parse_date(self.values[rule["date"]]) < parse_date(self.values[rule["not_before"]]):
-                raise Stop("invalid", f"{rule['date']} is before {rule['not_before']}")
+                raise Stop("invalid", f"{self.say([rule['date']])} is before {self.say([rule['not_before']])}")
 
     # ---------- getting around ----------
 
@@ -604,7 +604,11 @@ class Agent:
                 return True
             if len(gate.blocked) > stopped_before:
                 gate.permit = None
-                raise Stop("blocked", f"The network gate stopped the submission: {gate.blocked[-1]['reason']}")
+                reason = gate.blocked[-1]["reason"]
+                for m in state["known"].values():  # say 'Total amount', not 'ctl00_input_605'
+                    name = next((f["name"] for f in snap["fields"] if f["ref"] == m.ref), "")
+                    reason = re.sub(rf"\b{re.escape(name)}\b", m.label, reason) if name else reason
+                raise Stop("blocked", f"The network gate stopped the submission: {reason}")
             if not confirmed and self.mode == "full":
                 now = self.b.look(timeout=0.5)
                 inside = [b for b in now["buttons"] if b["in_dialog"] and b["visible"] and classify_button(b) != "back_out"]

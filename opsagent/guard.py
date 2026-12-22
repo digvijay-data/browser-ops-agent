@@ -100,7 +100,10 @@ class NetworkGate:
         reason = self.check(request.method, request.url, request.post_data, request.headers.get("content-type", ""))
         if reason:
             self.blocked.append({"method": request.method, "url": request.url.split("?")[0], "reason": reason})
-            route.abort("blockedbyclient")
+            if request.is_navigation_request() and request.method != "GET":
+                route.fulfill(status=204)  # nothing is sent and the page stays open, so the person can see what it tried
+            else:
+                route.abort("blockedbyclient")
         else:
             route.continue_()
 
