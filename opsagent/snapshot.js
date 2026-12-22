@@ -48,5 +48,5 @@
     const rows = [...m.values()].filter(x => x.length > 1); if (rows.length) groups.push(rows); }
   const alerts = [...document.querySelectorAll('[role=alert],[role=status]')].filter(visible).map(e => ({ role: e.getAttribute('role'), text: T(e.textContent) }));
   return { url: location.href, title: T(document.querySelector('h1')?.textContent) || document.title, fields, buttons, records: groups.sort((a, b) => b.length - a.length)[0] || [], alerts,
-    dialog: modal ? T(modal.textContent).slice(0, 200) : '', text: T((m => m && visible(m) ? m.innerText : '')(document.querySelector('main') || document.body)).slice(0, 6000) };
+    dialog: modal ? T((modal.querySelector('h1,h2,h3') || modal).textContent).slice(0, 120) : '', text: T((m => m && visible(m) ? m.innerText : '')(document.querySelector('main') || document.body)).slice(0, 6000) };
 }

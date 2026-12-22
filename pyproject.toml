@@ -1,0 +1,37 @@
+[project]
+name = "browser-ops-agent"
+version = "1.0.0"
+description = "Browser automation agent for back-office portals: finds fields by meaning when a layout changes, asks a person before it submits, and blocks every unapproved write at the network layer."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Digvijay" }]
+dynamic = ["dependencies"]
+
+[project.scripts]
+opsagent = "opsagent.cli:main"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["opsagent*"]
+
+[tool.setuptools.package-data]
+opsagent = ["*.yaml", "*.js", "playbooks/*.yaml", "portals/*.html", "console/*.html"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 150
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "E501"]

@@ -100,7 +100,7 @@ class Agent:
             if seen and seen["status"] == "done":
                 self.reference = seen["reference"]
                 raise Stop("already_done", f"This was already submitted as {seen['reference']}. Nothing was sent.")
-            self.note("start", f"{book['title']} on {self.portal}")
+            self.note("start", f"{book['title']}")
             self.b.open(self.b.base_url)
             self.sign_in()
             for step in book["steps"]:
@@ -222,7 +222,7 @@ class Agent:
             menu = next((b for b in snap["buttons"] if b["visible"] and b["expandable"]), None)
             if attempt == 0 and menu and len(links) < 2:
                 self.b.click(menu["ref"])
-                snap = self.look(lambda s: sum(b["visible"] and b["tag"] == "link" for b in s["buttons"]) > len(links), 2)
+                snap = self.look(lambda s, n=len(links): sum(b["visible"] and b["tag"] == "link" for b in s["buttons"]) > n, 2)
                 continue
             break
         target, candidates = page.replace("_", " "), [b for _, b in ranked[:8]]
@@ -274,6 +274,10 @@ class Agent:
                 width = len(snap["records"][0]) <= len(wanted) + 2 and not any(parse_date(c) for c in cells[0])
                 return "for" if known and width else "unclear" if width else "against"
         return "unclear"
+
+    @staticmethod
+    def say(concepts: list[str]) -> str:
+        return " and ".join(c.replace("_no", " number").replace("_", " ").replace("ifsc", "IFSC") for c in concepts)
 
     def internal(self, href: str) -> bool:
         here, there = urlsplit(self.b.base_url), urlsplit(href)
@@ -335,8 +339,8 @@ class Agent:
             raise Stop("stopped", f"Expected one record for {self.values[where[0]]}, found {len(hits)}")
         wrong = [n for n in expect if not self.holds(hits[0], [n])]
         if wrong:
-            raise Stop("blocked", f"{', '.join(wrong)} on the portal does not match the vendor master. Payment not prepared.")
-        self.note("check", f"{', '.join(expect)} on the portal match the vendor master", picture=True)
+            raise Stop("blocked", f"On the portal, {self.say(wrong)} differs from the vendor master. Payment not prepared.")
+        self.note("check", f"{self.say(expect)} on the portal match the vendor master", picture=True)
 
     def step_collect(self, page: str, columns: list[str], where: list[str], patterns: dict | None = None) -> None:
         records, total = self.read_all(page, columns)

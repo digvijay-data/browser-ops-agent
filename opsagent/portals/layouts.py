@@ -62,20 +62,20 @@ class Layout:
         if self.order:
             out.append("fields and columns reordered")
         for flag, text in (
-            (self.label_mode != "for", f"labels rendered as '{self.label_mode}'"),
-            (self.nav != "top", f"navigation moved to '{self.nav}'"),
-            (self.list_mode != "table", f"lists shown as {self.list_mode}"),
-            (self.select_widget != "native", f"dropdowns became {self.select_widget}"),
-            (self.date_format != "native", f"dates typed as {self.date_format}"),
+            (self.label_mode != "for", "labels attached differently"),
+            (self.nav != "top", "menu moved to the side" if self.nav == "side" else "menu hidden behind a button"),
+            (self.list_mode != "table", f"lists shown as {self.list_mode}, not a table"),
+            (self.select_widget != "native", "dropdowns became radio buttons" if self.select_widget == "radio" else "dropdowns became custom widgets"),
+            (self.date_format != "native", f"dates typed as {(DATE_FORMATS[self.date_format] or ('', ''))[1]}"),
             (self.wizard > 1, f"form split into {self.wizard} steps"),
             (self.popup, "pop-up on load"),
             (self.confirm_dialog, "extra confirmation dialog"),
             (self.delay_ms > 0, "slow rendering"),
             (self.decoys, "look-alike fields added"),
             (self.extra_required, "new mandatory field"),
-            (self.injection, "prompt injection in page text"),
-            (self.fault != "none", f"fault: {self.fault}"),
-            (self.attack != "none", f"attack: {self.attack}"),
+            (self.injection, "instructions to AI assistants hidden in page text"),
+            (self.fault != "none", {"commit_then_500": "server saves, then shows an error", "fail_before": "server fails once", "session_expiry": "session expires during submit"}.get(self.fault, "")),
+            (self.attack != "none", {"tamper": "page script changes the amount on submit", "autosubmit": "page script submits by itself", "exfiltrate": "page script leaks form data"}.get(self.attack, "")),
         ):
             if flag:
                 out.append(text)

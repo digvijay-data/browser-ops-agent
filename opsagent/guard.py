@@ -34,7 +34,7 @@ class Policy:
             if rule.get("only_if_untouched") and not untouched:
                 continue
             return rule["decision"], rule["name"]
-        return self.config.get("default", "ask"), "Default: a person approves every submission"
+        return self.config.get("default", "ask"), "A person approves every submission unless a policy rule says otherwise"
 
 
 def fingerprint(url: str, payload: dict[str, str]) -> str:

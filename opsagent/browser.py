@@ -17,7 +17,7 @@ SNAPSHOT = Path(__file__).with_name("snapshot.js").read_text(encoding="utf-8")
 FORM_PAYLOAD = """ref => { const f = document.querySelector(`form[data-ops-ref="${ref}"]`); if (!f) return null;
   return { path: new URL(f.action).pathname, entries: [...new FormData(f).entries()].map(([k, v]) => [k, String(v)]) } }"""
 MARK = """items => { document.querySelectorAll('.__ops').forEach(e => e.remove()); for (const [ref, colour, text] of items) {
-  const e = document.querySelector(`[data-ops-ref="${ref}"]`); if (!e) continue; const r = e.getBoundingClientRect(); if (!r.width) continue;
+  const e = document.querySelector(`[data-ops-ref="${ref}"]`); if (!e) continue; const r = (e.type === 'radio' && e.closest('fieldset') || e).getBoundingClientRect(); if (!r.width) continue;
   const d = document.createElement('div'); d.className = '__ops';
   d.style.cssText = `position:absolute;z-index:99;pointer-events:none;border:2px solid ${colour};border-radius:5px;left:${r.x + scrollX - 3}px;top:${r.y + scrollY - 3}px;width:${r.width + 6}px;height:${r.height + 6}px`;
   if (text) { const t = document.createElement('span'); t.textContent = text; t.style.cssText = `position:absolute;right:0;top:-17px;background:${colour};color:#fff;font:600 11px/15px system-ui;padding:1px 6px;border-radius:3px;white-space:nowrap`; d.append(t); }

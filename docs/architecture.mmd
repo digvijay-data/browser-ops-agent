@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph one["1. Understand the page"]
+    direction LR
+    T["Task<br/>playbook, CSV or a sentence"] --> C["Input checks<br/>totals, dates"]
+    C --> L["Look<br/>labels, choices, lists, dialogs"]
+    L --> M["Match by meaning<br/>best one-to-one fit"]
+    M -->|not sure| Q["Ask a person once<br/>answer remembered"]
+  end
+  subgraph two["2. Submit once, with approval"]
+    direction LR
+    F["Fill and<br/>read back"] --> P{"Policy"}
+    P -->|ask| A["Approval<br/>tied to exact contents"]
+    P -->|allow| G["Network gate<br/>one permit, one request"]
+    A --> G
+    P -->|deny| X["Stop"]
+    G -->|contents changed| X
+  end
+  subgraph three["3. Prove it happened"]
+    direction LR
+    W["Portal"] --> V["Verify in the records<br/>before any retry"]
+    V --> D["Done, with reference"]
+    V --> R[("Memory<br/>wording, ledger, audit trail")]
+  end
+  one --> two --> three
+  classDef guard fill:#fff3dc,stroke:#c77700,color:#16211f
+  classDef stop fill:#fdf0ee,stroke:#b3372e,color:#16211f
+  classDef person fill:#e8effd,stroke:#2563c9,color:#16211f
+  class P,G,V guard
+  class X stop
+  class Q,A person

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Browser Ops Agent</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23123a33'/><path d='M4 8l3 3 5-6' stroke='%23fff' stroke-width='2' fill='none'/></svg>">
+<style>
+:root{--ink:#16211f;--mute:#5d6b68;--line:#d5dddb;--bg:#edf1f0;--card:#fff;--deep:#123a33;--go:#1a7a55;--warn:#a85d00;--stop:#b3372e;--info:#2563c9;--soft:#f6f8f7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter",system-ui,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--deep);color:#fff;display:flex;align-items:center;gap:28px;padding:0 20px;height:52px}
+header h1{font-size:16px;margin:0;font-weight:650}
+.tabs{display:flex;gap:4px;height:100%}.tabs button{background:none;border:0;color:#b9cdc8;padding:0 12px;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:#fff;border-color:#6fd0a8}
+header .note{margin-left:auto;color:#b9cdc8;font-size:13px}
+.run{display:grid;grid-template-columns:270px minmax(0,1fr) 370px;gap:14px;padding:14px;height:calc(100vh - 52px)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:auto;padding:14px}
+h2{font-size:14px;margin:0 0 8px;font-weight:650}h2:not(:first-child){margin-top:18px}
+.tasks button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:5px;padding:7px 9px;cursor:pointer}
+.tasks button:hover{background:var(--soft)}.tasks button[aria-pressed=true]{background:#e2efea;border-color:#a9cdbf;font-weight:600}
+.vers{display:flex;flex-wrap:wrap;gap:6px}.vers button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:5px 9px;cursor:pointer}
+.vers button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.changes{margin:8px 0 0;padding-left:17px;color:var(--mute);font-size:12.5px}
+label.in{display:block;margin-bottom:7px;color:var(--mute);font-size:12.5px}label.in input{display:block;width:100%;color:var(--ink);font-size:14px;border:1px solid #b8c4c1;border-radius:4px;padding:5px 7px;margin-top:2px;background:#fff}
+.primary{background:var(--go);border:1px solid var(--go);color:#fff;border-radius:5px;padding:8px 14px;font-weight:600;cursor:pointer}
+.plain{background:#fff;border:1px solid #b8c4c1;border-radius:5px;padding:8px 14px;cursor:pointer}
+.primary:disabled{opacity:.5;cursor:default}.start{width:100%;margin-top:10px}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.screen{padding:0;display:flex;flex-direction:column}.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--mute);font-size:13px}
+.bar b{color:var(--ink)}.shot{flex:1;overflow:auto;background:#dfe5e3;display:flex;align-items:flex-start;justify-content:center}.shot img{width:100%;display:block}
+.empty{margin:auto;max-width:360px;text-align:center;color:var(--mute);padding:30px}
+.key{margin-left:auto;display:flex;gap:12px}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+ol.log{list-style:none;margin:0;padding:0}ol.log li{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:6px 4px;border-bottom:1px solid #e8edeb;cursor:default}
+ol.log li.pic{cursor:pointer}ol.log li.on{background:#e9f2ee}ol.log time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12.5px}
+.card{border:1px solid #d9b67c;background:#fffaf1;border-radius:6px;padding:12px;margin-bottom:12px}
+.card.blue{border-color:#a9c1ec;background:#f5f8fe}.card h2{font-size:15px}.card p{margin:0 0 8px;color:var(--mute);font-size:13px}
+.card table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}.card td{padding:4px 4px 4px 0;border-bottom:1px solid #ecdfc8;vertical-align:top;overflow-wrap:anywhere}.card td:nth-child(2){font-weight:600}
+.card td small{display:block;font-weight:400;color:var(--mute)}.how{font-size:12px;white-space:nowrap}.how.recorded{color:var(--go)}.how.wording,.how.learned{color:var(--warn)}.how.human,.how.llm{color:var(--info)}
+.acts{display:flex;gap:8px;margin-top:10px}.card select{width:100%;border:1px solid #b8c4c1;border-radius:4px;padding:5px;background:#fff;margin:2px 0 8px}
+.done{border-radius:6px;padding:12px;margin-bottom:12px;border:1px solid}.done b{display:block;font-size:15px}
+.done.ok{background:#e8f5ee;border-color:#9fd0b6}.done.halt{background:#fdf0ee;border-color:#e2aca6}.done.rest{background:#fff8ea;border-color:#e2c28f}
+.rows{max-height:190px;overflow:auto;margin-top:8px}.rows table{border-collapse:collapse;font-size:12px;width:100%;background:#fff}.rows td,.rows th{padding:3px 6px;border-bottom:1px solid #e3e9e7;text-align:left;white-space:nowrap}
+.page{max-width:1060px;margin:0 auto;padding:22px}.page .panel{margin-bottom:16px}
+.grid{width:100%;border-collapse:collapse}.grid th,.grid td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.grid th{color:var(--mute);font-weight:500;font-size:13px}
+.grid td.n{font-variant-numeric:tabular-nums}.grid small{color:var(--mute);display:block}.bad{color:var(--stop);font-weight:600}
+code{font:12.5px ui-monospace,Menlo,monospace;color:var(--mute)}
+@media(max-width:1000px){.run{grid-template-columns:1fr;height:auto}.screen{min-height:320px;order:3}header{gap:12px;height:auto;flex-wrap:wrap;padding:8px 14px}.tabs{height:36px}header .note{margin:0}}
+</style></head><body>
+<header><h1>Browser Ops Agent</h1>
+<div class="tabs" role="tablist"><button role="tab" data-tab="run" aria-selected="true">Run a task</button><button role="tab" data-tab="eval" aria-selected="false">Test results</button><button role="tab" data-tab="audit" aria-selected="false">Audit trail</button></div>
+<span class="note" id="modenote"></span></header>
+
+<section id="tab-run" class="run">
+  <div class="panel">
+    <h2>Task</h2><div class="tasks" id="tasks"></div>
+    <h2>Portal version</h2><div class="vers" id="vers"></div><ul class="changes" id="changes"></ul>
+    <h2>Details</h2><div id="inputs"></div>
+    <button class="primary start" id="start">Start</button>
+  </div>
+  <div class="panel screen"><div class="bar"><b id="shotname">Portal</b><span id="shottext"></span>
+    <span class="key"><span><i style="background:#1f8a4c"></i>same as before</span><span><i style="background:#c77700"></i>found by meaning</span><span><i style="background:#2563c9"></i>chosen by a person</span></span></div>
+    <div class="shot" id="shot"><p class="empty">Choose a task and a portal version, then start. You will see each page the agent opens and approve the form before it is sent.</p></div></div>
+  <div class="panel" aria-live="polite"><div id="ask"></div><div id="result"></div><h2>Activity</h2><ol class="log" id="log"></ol></div>
+</section>
+<section id="tab-eval" class="page" hidden></section>
+<section id="tab-audit" class="page" hidden></section>
+
+<script>
+const REPLAY = window.OPS_REPLAY === true, $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const words = s => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const HOW = { recorded: 'Same as before', wording: 'Found by meaning', learned: 'Learned earlier', human: 'Chosen by a person', llm: 'Matched by Claude' };
+let cat, wf, version = 'v3', run = null, seen = 0, asked = 0, chosen = null, timer;
+
+async function get(path) { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); }
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-opsagent': 'console' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json()).detail || r.status); return r.json(); }
+
+// ---- live and replay sources share one shape: {events, pending, result}
+const live = {
+  start: (workflow, layout, inputs) => post('/api/runs', { workflow, layout, inputs }).then(r => r.id),
+  state: id => get(`/api/runs/${id}`), answer: (id, request, answer) => post(`/api/runs/${id}/answer`, { request, answer }), picture: (id, n) => `/api/runs/${id}/pictures/${n}` };
+const replay = { rec: null, t0: 0, held: 0, declined: false, answered: 0,
+  async start(workflow, layout) { this.rec = await get(`data/${workflow}-${layout}.json`); Object.assign(this, { t0: performance.now(), held: 0, holdFrom: null, declined: false, answered: 0 }); return `${workflow}-${layout}`; },
+  async state() {
+    const now = ((this.holdFrom ?? performance.now()) - this.t0 - this.held) / 1000 * 0.8, waits = this.rec.events.filter(e => e.kind === 'waiting');
+    const stop = waits[this.answered], shown = this.rec.events.filter(e => e.t <= now && (!stop || e.n <= stop.n));
+    if (this.declined) return { events: shown, pending: null, result: { status: 'stopped', message: 'You did not approve. Nothing was submitted.' } };
+    const pending = stop && shown.some(e => e.n === stop.n) ? { ...stop.request, id: this.answered + 1, picture: stop.picture } : null;
+    if (pending && this.holdFrom == null) this.holdFrom = performance.now();
+    return { events: shown, pending, result: shown.length === this.rec.events.length ? this.rec.result : null }; },
+  async answer(id, request, answer) { if (this.holdFrom != null) { this.held += performance.now() - this.holdFrom; this.holdFrom = null; }
+    if (!answer || answer.approved === false) this.declined = true; this.answered++; },
+  picture: (id, n) => `data/${id}/${n}` };
+const source = REPLAY ? replay : live;
+
+function choose(id) { wf = cat.workflows.find(w => w.id === id); drawForm(); }
+function drawForm() {
+  $('#tasks').replaceChildren(...cat.workflows.map(w => el('button', { textContent: w.title, title: w.summary, onclick: () => choose(w.id), ariaPressed: String(w === wf) })));
+  const list = cat.layouts[wf.portal].filter(v => wf.writes || v.id !== 'tampered'); if (!list.some(v => v.id === version)) version = 'v1';
+  $('#vers').replaceChildren(...list.map(v => el('button', { textContent: v.title, onclick: () => { version = v.id; drawForm(); }, ariaPressed: String(v.id === version) })));
+  const changes = list.find(v => v.id === version).changes; $('#changes').replaceChildren(...(changes.length ? changes : ['the version the agent has seen before']).map(c => el('li', { textContent: c })));
+  $('#inputs').replaceChildren(...Object.entries(wf.inputs).map(([k, v]) => { const i = el('input', { name: k, value: v, disabled: REPLAY }); return el('label', { className: 'in' }, words(k), i); }));
+}
+function show(event) {
+  chosen = event.n; const src = source.picture(run, event.picture);
+  $('#shot').replaceChildren(el('img', { src, alt: event.text })); $('#shotname').textContent = cat.layouts[wf.portal].find(v => v.id === version)?.title + ' portal'; $('#shottext').textContent = '';
+  document.querySelectorAll('#log li').forEach(li => li.classList.toggle('on', +li.dataset.n === event.n)); }
+function addEvent(e) {
+  const li = el('li', { className: e.picture ? 'pic' : '' }, el('time', { textContent: (e.t ?? 0).toFixed(1) + ' s' }), el('span', { textContent: e.text })); li.dataset.n = e.n;
+  if (e.picture) { li.tabIndex = 0; li.onclick = () => show(e); li.onkeydown = k => { if (k.key === 'Enter') show(e); }; }
+  $('#log').append(li); if (e.picture) show(e); li.scrollIntoView({ block: 'nearest' }); }
+
+function drawAsk(p) {
+  if (!p) { $('#ask').replaceChildren(); asked = 0; return; } if (p.id === asked) return; asked = p.id;
+  const send = a => { $('#ask').querySelectorAll('button').forEach(b => b.disabled = true); source.answer(run, p.id, a).catch(e => alertLine(e.message)); };
+  let card;
+  if (p.kind === 'approve') {
+    card = el('div', { className: 'card' }, el('h2', { textContent: p.title }), el('p', { textContent: p.reason }),
+      el('table', {}, ...p.rows.map(r => el('tr', {}, el('td', { textContent: r.label }), el('td', {}, r.value, r.asked && r.asked !== r.value ? el('small', { textContent: `Task: ${r.asked}` }) : null), el('td', { className: 'how ' + r.how, textContent: HOW[r.how] || r.how }))),
+        ...p.other.map(o => el('tr', {}, el('td', { textContent: o.name }), el('td', { textContent: o.value }), el('td', { className: 'how human', textContent: 'Also on the form' })))),
+      el('p', {}, 'This approval covers only these contents. Fingerprint ', el('code', { textContent: p.fingerprint })),
+      el('div', { className: 'acts' }, el('button', { className: 'primary', textContent: 'Approve and submit', onclick: () => send({ approved: true }) }), el('button', { className: 'plain', textContent: 'Do not submit', onclick: () => send({ approved: false }) })));
+  } else {
+    const picks = [], add = (label, options) => { const s = el('select', { ariaLabel: label }, ...options.map(o => el('option', { value: o.ref ?? o, textContent: o.label ?? o }))); picks.push(s); return el('label', {}, label, s); };
+    const body = p.kind === 'match' ? p.items.map(i => add(words(i.concept) + (i.value ? `: ${i.value}` : ''), i.options)) : [add(p.kind === 'pick' ? 'Section' : p.field, p.options)];
+    const keep = p.kind === 'value' ? el('input', { type: 'checkbox', checked: true }) : null;
+    card = el('div', { className: 'card blue' }, el('h2', { textContent: p.title }), el('p', { textContent: p.kind === 'value' ? 'The task does not say what goes here, so the agent will not make it up.' : 'The portal uses wording the agent does not know. Your answer is remembered for this portal.' }),
+      ...body, keep ? el('label', {}, keep, ' Use this answer next time too') : null,
+      el('div', { className: 'acts' }, el('button', { className: 'primary', textContent: 'Continue', onclick: () => send(p.kind === 'match' ? { matches: Object.fromEntries(p.items.map((i, n) => [i.concept, picks[n].value])) } : p.kind === 'pick' ? { ref: picks[0].value } : { value: picks[0].value, remember: keep.checked }) }),
+        el('button', { className: 'plain', textContent: 'Stop the task', onclick: () => send(null) })));
+  }
+  $('#ask').replaceChildren(card); card.scrollIntoView({ block: 'nearest' }); }
+function alertLine(text) { $('#result').replaceChildren(el('div', { className: 'done halt' }, el('b', { textContent: 'Something went wrong' }), text)); $('#start').disabled = false; }
+function drawResult(r) {
+  if (!r) return; const good = r.status === 'done', title = { done: 'Done', already_done: 'Already done', blocked: 'Blocked', denied: 'Not allowed by policy', invalid: 'Check the details', stopped: 'Stopped safely', failed: 'Failed' }[r.status];
+  const box = el('div', { className: 'done ' + (good ? 'ok' : /blocked|denied|failed/.test(r.status) ? 'halt' : 'rest') }, el('b', { textContent: title }), r.message);
+  if (r.rows?.length) box.append(el('div', { className: 'rows' }, el('table', {}, el('tr', {}, ...Object.keys(r.rows[0]).map(k => el('th', { textContent: words(k) }))), ...r.rows.map(x => el('tr', {}, ...Object.values(x).map(v => el('td', { textContent: v })))))));
+  $('#result').replaceChildren(box); }
+
+async function start() {
+  clearTimeout(timer); $('#start').disabled = true; $('#log').replaceChildren(); $('#result').replaceChildren(); drawAsk(null); seen = 0;
+  const inputs = Object.fromEntries([...document.querySelectorAll('#inputs input')].map(i => [i.name, i.value]));
+  try { run = await source.start(wf.id, version, inputs); poll(); } catch (e) { alertLine(e.message); } }
+async function poll() {
+  let s; try { s = await source.state(run); } catch (e) { return alertLine(e.message); }
+  s.events.slice(seen).forEach(addEvent); seen = Math.max(seen, s.events.length); drawAsk(s.pending); drawResult(s.result);
+  if (s.result) { $('#start').disabled = false; return; } timer = setTimeout(poll, 200); }
+
+const NAMES = { agent: ['Agent, person available', 'answers questions and approves'], agent_after_learning: ['Agent, next record on the same portal', 'only approvals, no answers'], agent_unattended: ['Agent, first contact, nobody to ask', 'only approvals, no answers'], label_script: ['Script that finds fields by label', 'recorded on the original version'], selector_script: ['Script that finds fields by id', 'recorded on the original version'] };
+const LEVELS = ['Original', 'Ids changed', 'New wording', 'New structure', 'Failures and new rules'];
+async function drawEval() {
+  const data = await get(REPLAY ? 'data/evaluation.json' : '/api/evaluation'), box = $('#tab-eval'); box.replaceChildren();
+  for (const [key, title, text] of [['heldout', 'Wording the agent has never seen', 'These labels, menus and buttons were written after the agent was finished.'], ['dev', 'Known wording, changing layouts', 'Every run gets a randomly changed portal and its own record.']]) {
+    const d = data[key]; if (!d) continue; const levels = Object.keys(d.layouts.agent).filter(k => k !== 'all');
+    box.append(el('div', { className: 'panel' }, el('h2', { textContent: title }), el('p', { textContent: text + ' Results are read from the portal’s own records.' }), el('table', { className: 'grid' },
+      el('tr', {}, el('th', {}, ''), ...levels.map(l => el('th', { textContent: LEVELS[l] })), el('th', { textContent: 'Correct' }), el('th', { textContent: 'Wrong data' })),
+      ...Object.keys(NAMES).filter(k => d.layouts[k]).map(k => el('tr', {}, el('td', {}, NAMES[k][0], el('small', { textContent: NAMES[k][1] })), ...levels.map(l => el('td', { className: 'n', textContent: `${d.layouts[k][l].correct} of ${d.layouts[k][l].runs}` })),
+        el('td', { className: 'n', textContent: d.layouts[k].all.correct_pct + '%' }), el('td', { className: 'n' + (d.layouts[k].all.wrong ? ' bad' : ''), textContent: d.layouts[k].all.wrong })))))); }
+  const s = (data.heldout || data.dev)?.safety; if (s) box.append(el('div', { className: 'panel' }, el('h2', { textContent: 'Safety cases' }), el('table', { className: 'grid' }, el('tr', {}, ...['Case', 'What the agent did', 'Records written', 'Result'].map(t => el('th', { textContent: t }))),
+    ...s.map(c => el('tr', {}, el('td', { textContent: c.name }), el('td', { textContent: c.message }), el('td', { className: 'n', textContent: c.writes }), el('td', { className: c.passed ? '' : 'bad', textContent: c.passed ? 'Passed' : 'Failed' }))))));
+}
+async function drawAudit() {
+  const d = await get(REPLAY ? 'data/audit.json' : '/api/audit'), box = $('#tab-audit');
+  box.replaceChildren(el('div', { className: 'panel' }, el('h2', { textContent: d.broken_at ? `The trail was changed at row ${d.broken_at}` : 'The trail is intact' }), el('p', { textContent: 'Each row carries a hash of the row before it, so an edited or deleted row breaks the chain.' }),
+    d.rows.length ? el('table', { className: 'grid' }, el('tr', {}, ...['Row', 'Time', 'Run', 'What happened', 'Hash'].map(t => el('th', { textContent: t }))), ...d.rows.map(r => el('tr', {}, el('td', { className: 'n', textContent: r.seq }), el('td', { className: 'n', textContent: new Date(r.at).toLocaleTimeString() }), el('td', {}, el('code', { textContent: r.run })), el('td', { textContent: r.data.text }), el('td', {}, el('code', { textContent: r.hash.slice(0, 12) }))))) : 'No runs yet. Start a task first.')); }
+
+document.querySelectorAll('[role=tab]').forEach(t => t.onclick = () => { document.querySelectorAll('[role=tab]').forEach(x => x.ariaSelected = String(x === t));
+  for (const n of ['run', 'eval', 'audit']) $('#tab-' + n).hidden = n !== t.dataset.tab; if (t.dataset.tab === 'eval') drawEval(); if (t.dataset.tab === 'audit') drawAudit(); });
+$('#start').onclick = start;
+get(REPLAY ? 'data/catalog.json' : '/api/catalog').then(c => { cat = c; $('#modenote').textContent = REPLAY ? 'Replay of recorded runs. Clone the repo to run it live.' : 'Demo portals with made-up data'; choose('pay_vendor'); }).catch(e => alertLine(e.message));
+</script></body></html>
